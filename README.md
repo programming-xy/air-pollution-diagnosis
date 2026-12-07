@@ -19,6 +19,16 @@ D:\PhD\Anaconda3\python.exe -m streamlit run app.py
 
 ## 公开链接部署
 
-本机 `localhost` 地址仅供本机访问。要给读者一个可访问的链接，需要把 `diagnosis_app` 作为独立项目发布到 HTTPS 托管平台。推荐 Streamlit Community Cloud：将本目录（包括 `models/`、`app.py`、`core.py`、`requirements.txt`、`.streamlit/config.toml`）提交到可访问的 GitHub 仓库，然后在 Streamlit Community Cloud 中以 `app.py` 为入口创建应用。公开仓库会公开模型文件；发布前确认数据和模型共享权限。应用不包含原始训练 CSV，也不持久保存上传表。
+本机 `localhost` 地址仅供本机访问。本应用已推送到公开仓库：
+
+<https://github.com/programming-xy/air-pollution-diagnosis>
+
+在 <https://share.streamlit.io/> 使用 `programming-xy` GitHub 账号登录，选择 **Create app / New app → Deploy a public app from GitHub**，填写：
+
+- Repository：`programming-xy/air-pollution-diagnosis`
+- Branch：`main`
+- Main file path：`app.py`
+
+确认后点击 **Deploy**，等待依赖安装和应用启动。打开生成的 `*.streamlit.app` 地址，上传一份测试 Excel，并检查模型选择、预测和 SHAP 图，再将该实际地址写入论文或制作二维码。应用不包含原始训练 CSV，也不持久保存上传表；公开仓库包含四个模型文件。
 
 公开链接应在实际部署成功后写入论文或制作二维码；不要把 `localhost` 地址放进论文。
