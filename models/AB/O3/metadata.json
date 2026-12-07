@@ -1,0 +1,16 @@
+{
+  "combination": "AB",
+  "target": "O3",
+  "k_features": 5,
+  "feature_order": [
+    "SSRD",
+    "NO",
+    "R_N",
+    "U",
+    "RH"
+  ],
+  "selection_metric": "validation_R2",
+  "validation_R2": 0.8419641344485564,
+  "model_sha256": "b28314bfeda09a93f9c26a4b1c6e0b472a638c2b766787be9279bdeb36cf941b",
+  "training_batch": "20261201_172113"
+}

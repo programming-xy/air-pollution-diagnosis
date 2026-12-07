@@ -1,0 +1,14 @@
+{
+  "combination": "AB",
+  "target": "PM2.5",
+  "k_features": 3,
+  "feature_order": [
+    "PM10",
+    "U",
+    "CO"
+  ],
+  "selection_metric": "validation_R2",
+  "validation_R2": 0.8308431527572502,
+  "model_sha256": "f8fe9f8b16d1404853a047fb6b2aeb72818da6262b7699ffbffd85f2d2f74791",
+  "training_batch": "20261201_172113"
+}

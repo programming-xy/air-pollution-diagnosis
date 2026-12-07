@@ -1,0 +1,26 @@
+[
+  {
+    "combination": "AB",
+    "target": "O3",
+    "k_features": 5,
+    "model_sha256": "b28314bfeda09a93f9c26a4b1c6e0b472a638c2b766787be9279bdeb36cf941b"
+  },
+  {
+    "combination": "AB",
+    "target": "PM2.5",
+    "k_features": 3,
+    "model_sha256": "f8fe9f8b16d1404853a047fb6b2aeb72818da6262b7699ffbffd85f2d2f74791"
+  },
+  {
+    "combination": "ABC",
+    "target": "O3",
+    "k_features": 5,
+    "model_sha256": "316fc50330244f0fb492825c3380c7fdb9b699df4b35081aae127a5d85e4307f"
+  },
+  {
+    "combination": "ABC",
+    "target": "PM2.5",
+    "k_features": 6,
+    "model_sha256": "45c34bff71657baa02d7fd87b04a40e4aac5f6b48d65fc60ca5195b75f783976"
+  }
+]

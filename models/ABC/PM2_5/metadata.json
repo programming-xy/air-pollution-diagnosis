@@ -1,0 +1,17 @@
+{
+  "combination": "ABC",
+  "target": "PM2.5",
+  "k_features": 6,
+  "feature_order": [
+    "PM10",
+    "VOC_炔烃",
+    "VOC_卤代烃_mean",
+    "T",
+    "CO",
+    "RH"
+  ],
+  "selection_metric": "validation_R2",
+  "validation_R2": 0.8630214643277797,
+  "model_sha256": "45c34bff71657baa02d7fd87b04a40e4aac5f6b48d65fc60ca5195b75f783976",
+  "training_batch": "20261201_172113"
+}
