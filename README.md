@@ -1,5 +1,7 @@
 # 污染物浓度诊断工具
 
+**在线访问：** <https://air-pollution-diagnosis-emergency.streamlit.app/>
+
 本应用加载已经根据外部验证集选定的四个 XGBoost 模型：O₃/PM₂.₅ × AB/ABC。上传 Excel 表后，仅对所选模型做推断与 SHAP 解释，不执行任何重训练。首次发布前应核对 `models/manifest.json` 的模型哈希与论文所用版本一致。
 
 ## 本机启动
