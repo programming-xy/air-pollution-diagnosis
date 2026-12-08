@@ -1,6 +1,8 @@
 # 污染物浓度诊断工具
 
-**在线访问：** <https://air-pollution-diagnosis-emergency.streamlit.app/>
+**中文入口：** <https://air-pollution-diagnosis-emergency.streamlit.app/>
+
+**English interface:** <https://air-pollution-diagnosis-emergency.streamlit.app/?lang=en>
 
 本应用加载已经根据外部验证集选定的四个 XGBoost 模型：O₃/PM₂.₅ × AB/ABC。上传 Excel 表后，仅对所选模型做推断与 SHAP 解释，不执行任何重训练。首次发布前应核对 `models/manifest.json` 的模型哈希与论文所用版本一致。
 
@@ -15,9 +17,20 @@ D:\PhD\Anaconda3\python.exe -m streamlit run app.py
 
 ## 上传格式
 
-`.xlsx` 或 `.xls`。必须有 `时间` 列及页面列出的所选模型特征列；额外列允许存在。时间列必须为 Excel 日期时间或可解析的日期时间文本。特征需为有限数值，不允许缺失。若有与所选污染物同名的实测列，页面计算 MAE、RMSE、MBE；至少两条实测值不同的样本才计算 R²。无实测列时仍提供预测结果。单样本显示预测值与结果表；多样本增加时序图和 SHAP 蜂窝图。
+`.xlsx` 或 `.xls`。中文版可使用 `时间`，英文版可使用 `Time`；两种界面均接受原始特征列名，英文版还接受页面模板中的英文特征列名。额外列允许存在。时间列必须为 Excel 日期时间或可解析的日期时间文本。特征需为有限数值，不允许缺失。若有与所选污染物同名的实测列，页面计算 MAE、RMSE、MBE；至少两条实测值不同的样本才计算 R²。无实测列时仍提供预测结果。单样本显示预测值与结果表；多样本增加时序图和 SHAP 蜂窝图。
 
 上传表特征的定义、单位和时间尺度需与训练数据一致。应用不会自动换算单位，也不将同期诊断结果解释为未来浓度预报。
+
+## 论文二维码
+
+- [英文入口 SVG 矢量二维码](qr_codes/air_pollution_diagnosis_en.svg) · [PNG](qr_codes/air_pollution_diagnosis_en.png)
+- [中文入口 SVG 矢量二维码](qr_codes/air_pollution_diagnosis_zh.svg) · [PNG](qr_codes/air_pollution_diagnosis_zh.png)
+
+SCI 论文建议使用英文入口的 SVG，排版时在二维码下方标注完整 URL。二维码保留白色边距，不裁剪边框。两个 PNG 已独立扫码解码核对链接。
+
+## English overview
+
+This bilingual web app provides concurrent O₃ and PM₂.₅ concentration diagnosis using four frozen XGBoost models (AB and ABC for each pollutant). Upload an Excel workbook with **Time** and the selected model's required features. Additional columns are ignored. Predictions are provided for every sample; a time-series plot and SHAP summary plot are shown for multiple samples. If observed concentrations are supplied, the app reports MAE, RMSE, and R² where defined. The app does not fit or update models from uploaded data. Download the model-specific English template from the web interface.
 
 ## 公开链接部署
 
@@ -31,6 +44,6 @@ D:\PhD\Anaconda3\python.exe -m streamlit run app.py
 - Branch：`main`
 - Main file path：`app.py`
 
-确认后点击 **Deploy**，等待依赖安装和应用启动。打开生成的 `*.streamlit.app` 地址，上传一份测试 Excel，并检查模型选择、预测和 SHAP 图，再将该实际地址写入论文或制作二维码。应用不包含原始训练 CSV，也不持久保存上传表；公开仓库包含四个模型文件。
+确认后点击 **Deploy**，等待依赖安装和应用启动。应用不包含原始训练 CSV，也不持久保存上传表；公开仓库包含四个模型文件。
 
-公开链接应在实际部署成功后写入论文或制作二维码；不要把 `localhost` 地址放进论文。
+论文中使用上方的实际线上地址；不要把 `localhost` 地址放进论文。

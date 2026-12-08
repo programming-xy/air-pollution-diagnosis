@@ -16,6 +16,16 @@ APP_ROOT = Path(__file__).resolve().parent
 TIME_COLUMN = "时间"
 TARGETS = ("O3", "PM2.5")
 COMBINATIONS = ("AB", "ABC")
+ENGLISH_COLUMNS = {
+    "时间": "Time",
+    "VOC_炔烃": "Acetylene",
+    "VOC_卤代烃_mean": "Halocarbons",
+    "VOC_芳香烃_mean": "Aromatics",
+    "VOC_烯烃_mean": "Alkenes",
+    "VOC_烷烃_mean": "Alkanes",
+    "VOC_OVOC_mean": "OVOCs",
+    "VOC_ALL_mean": "All VOCs",
+}
 
 
 class InputValidationError(ValueError):
@@ -59,41 +69,85 @@ def _row_examples(mask: pd.Series | np.ndarray, limit: int = 6) -> str:
     return "、".join(map(str, locations))
 
 
-def validate_table(table: pd.DataFrame, metadata: dict) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series | None]:
+def _message(language: str, zh: str, en: str) -> str:
+    return en if language == "en" else zh
+
+
+def _normalize_columns(frame: pd.DataFrame, language: str) -> pd.DataFrame:
+    """Accept canonical source names and documented English upload aliases."""
+    aliases = {english: original for original, english in ENGLISH_COLUMNS.items()}
+    aliases["Alkynes"] = "VOC_炔烃"  # Accept the broader class label as a legacy alias.
+    for alias, original in aliases.items():
+        if alias in frame.columns and original in frame.columns:
+            raise InputValidationError(_message(
+                language,
+                f"同一变量同时出现原始列名「{original}」和英文列名「{alias}」，请保留一个。",
+                f"The same variable appears as both '{original}' and '{alias}'; keep one column.",
+            ))
+    normalized = frame.rename(columns=aliases)
+    if normalized.columns.duplicated().any():
+        duplicate = normalized.columns[normalized.columns.duplicated()].tolist()
+        raise InputValidationError(_message(
+            language,
+            f"英文别名映射后存在重复变量：{duplicate}",
+            f"English aliases resolve to duplicate variables: {duplicate}",
+        ))
+    return normalized
+
+
+def validate_table(
+    table: pd.DataFrame, metadata: dict, language: str = "zh"
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series | None]:
     """Return cleaned metadata, ordered features, and optional observations.
 
     Source row numbers are retained so a user can locate a bad Excel row. Extra
     columns are accepted but never sent to the model.
     """
     if table.empty:
-        raise InputValidationError("上传表为空，请至少提供一行样本。")
+        raise InputValidationError(_message(language, "上传表为空，请至少提供一行样本。",
+                                            "The workbook is empty; provide at least one sample."))
     if len(table) > 100_000:
-        raise InputValidationError("表格超过 100,000 行，请分批上传。")
+        raise InputValidationError(_message(language, "表格超过 100,000 行，请分批上传。",
+                                            "The workbook exceeds 100,000 rows; upload it in batches."))
     frame = table.copy()
     frame.columns = [str(column).strip() for column in frame.columns]
     if frame.columns.duplicated().any():
         duplicate = frame.columns[frame.columns.duplicated()].tolist()
-        raise InputValidationError(f"存在重复列名：{duplicate}")
+        raise InputValidationError(_message(language, f"存在重复列名：{duplicate}",
+                                            f"Duplicate column names: {duplicate}"))
+    frame = _normalize_columns(frame, language)
     required = [TIME_COLUMN] + metadata["feature_order"]
     missing = [column for column in required if column not in frame.columns]
     if missing:
-        raise InputValidationError("缺少必需列：" + "、".join(missing))
+        display = [ENGLISH_COLUMNS.get(column, column) if language == "en" else column for column in missing]
+        raise InputValidationError(_message(language, "缺少必需列：" + "、".join(missing),
+                                            "Missing required columns: " + ", ".join(display)))
 
     raw_time = frame[TIME_COLUMN]
     if pd.api.types.is_numeric_dtype(raw_time):
-        raise InputValidationError("时间列是纯数字；请在 Excel 中将其设为日期时间格式。")
+        raise InputValidationError(_message(
+            language, "时间列是纯数字；请在 Excel 中将其设为日期时间格式。",
+            "The Time column is numeric; format it as Excel date/time values.",
+        ))
     parsed_time = pd.to_datetime(raw_time, errors="coerce")
     bad_time = parsed_time.isna()
     if bad_time.any():
-        raise InputValidationError(f"时间列有无法识别或空白的值，Excel 行号：{_row_examples(bad_time)}")
+        raise InputValidationError(_message(
+            language,
+            f"时间列有无法识别或空白的值，Excel 行号：{_row_examples(bad_time)}",
+            f"Time contains blank or invalid values; Excel rows: {_row_examples(bad_time)}",
+        ))
 
     features = pd.DataFrame(index=frame.index)
     for name in metadata["feature_order"]:
         numbers = pd.to_numeric(frame[name], errors="coerce")
         bad = numbers.isna() | ~np.isfinite(numbers.to_numpy(dtype=float))
         if bad.any():
-            raise InputValidationError(
-                f"特征列「{name}」存在空白、非数值或无穷大，Excel 行号：{_row_examples(bad)}")
+            raise InputValidationError(_message(
+                language,
+                f"特征列「{name}」存在空白、非数值或无穷大，Excel 行号：{_row_examples(bad)}",
+                f"Feature '{ENGLISH_COLUMNS.get(name, name)}' contains blank, nonnumeric, or infinite values; Excel rows: {_row_examples(bad)}",
+            ))
         features[name] = numbers.astype(float)
 
     target = metadata["target"]
@@ -103,20 +157,28 @@ def validate_table(table: pd.DataFrame, metadata: dict) -> tuple[pd.DataFrame, p
         observed = pd.to_numeric(raw, errors="coerce")
         invalid_text = raw.notna() & observed.isna()
         if invalid_text.any():
-            raise InputValidationError(
-                f"实测列「{target}」有非数值内容，Excel 行号：{_row_examples(invalid_text)}")
+            raise InputValidationError(_message(
+                language,
+                f"实测列「{target}」有非数值内容，Excel 行号：{_row_examples(invalid_text)}",
+                f"Observed column '{target}' contains nonnumeric values; Excel rows: {_row_examples(invalid_text)}",
+            ))
         nonfinite = observed.notna() & ~np.isfinite(observed.to_numpy(dtype=float))
         if nonfinite.any():
-            raise InputValidationError(
-                f"实测列「{target}」含无穷大，Excel 行号：{_row_examples(nonfinite)}")
+            raise InputValidationError(_message(
+                language,
+                f"实测列「{target}」含无穷大，Excel 行号：{_row_examples(nonfinite)}",
+                f"Observed column '{target}' contains infinite values; Excel rows: {_row_examples(nonfinite)}",
+            ))
         observed = observed.astype(float)
 
     identity = pd.DataFrame({TIME_COLUMN: parsed_time, "原表行号": np.arange(len(frame)) + 2})
     return identity, features, observed
 
 
-def predict_table(model: XGBRegressor, metadata: dict, table: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    identity, features, observed = validate_table(table, metadata)
+def predict_table(
+    model: XGBRegressor, metadata: dict, table: pd.DataFrame, language: str = "zh"
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    identity, features, observed = validate_table(table, metadata, language=language)
     prediction = model.predict(features[metadata["feature_order"]])
     result = identity.copy()
     result["预测浓度"] = prediction
