@@ -109,8 +109,7 @@ def shap_figure(model, features: pd.DataFrame, target: str, language: str):
     )
     figure = plt.gcf()
     ax = figure.axes[0]
-    ax.set_xlabel("SHAP value for " + TARGET_LABELS[target] + " prediction"
-                  if language == "en" else "对 " + TARGET_LABELS[target] + " 预测的 SHAP 贡献")
+    ax.set_xlabel("SHAP value for " + TARGET_LABELS[target] + " prediction")
     figure.tight_layout()
     return figure, len(sample)
 
