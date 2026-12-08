@@ -28,6 +28,8 @@ D:\PhD\Anaconda3\python.exe -m streamlit run app.py
 
 SCI 论文建议使用英文入口的 SVG，排版时在二维码下方标注完整 URL。二维码保留白色边距，不裁剪边框。两个 PNG 已独立扫码解码核对链接。
 
+如需在应用地址变化后重制：先运行 `python -m pip install "qrcode[pil]"`，修改 `make_qr_codes.py` 中的 `LINKS`，再运行 `python make_qr_codes.py`。这一步只更新论文图片，不影响在线应用的运行依赖。
+
 ## English overview
 
 This bilingual web app provides concurrent O₃ and PM₂.₅ concentration diagnosis using four frozen XGBoost models (AB and ABC for each pollutant). Upload an Excel workbook with **Time** and the selected model's required features. Additional columns are ignored. Predictions are provided for every sample; a time-series plot and SHAP summary plot are shown for multiple samples. If observed concentrations are supplied, the app reports MAE, RMSE, and R² where defined. The app does not fit or update models from uploaded data. Download the model-specific English template from the web interface.
