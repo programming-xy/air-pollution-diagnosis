@@ -25,10 +25,12 @@ D:\PhD\Anaconda3\python.exe -m streamlit run app.py
 
 - [英文入口 SVG 矢量二维码](qr_codes/air_pollution_diagnosis_en.svg) · [PNG](qr_codes/air_pollution_diagnosis_en.png)
 - [中文入口 SVG 矢量二维码](qr_codes/air_pollution_diagnosis_zh.svg) · [PNG](qr_codes/air_pollution_diagnosis_zh.png)
+- [英文入口 AQ 标识版 SVG](qr_codes/air_pollution_diagnosis_en_branded.svg) · [PNG](qr_codes/air_pollution_diagnosis_en_branded.png)
+- [中文入口 AQ 标识版 SVG](qr_codes/air_pollution_diagnosis_zh_branded.svg) · [PNG](qr_codes/air_pollution_diagnosis_zh_branded.png)
 
-SCI 论文建议使用英文入口的 SVG，排版时在二维码下方标注完整 URL。二维码保留白色边距，不裁剪边框。两个 PNG 已独立扫码解码核对链接。
+SCI 论文建议使用英文入口的 SVG，排版时在二维码下方标注完整 URL。二维码保留白色边距，不裁剪边框。AQ 标识版是可选的设计稿；英文和中文 PNG 均已在 200–848 像素宽度下解码核对链接。
 
-如需在应用地址变化后重制：先运行 `python -m pip install "qrcode[pil]"`，修改 `make_qr_codes.py` 中的 `LINKS`，再运行 `python make_qr_codes.py`。这一步只更新论文图片，不影响在线应用的运行依赖。
+如需在应用地址变化后重制：先运行 `python -m pip install "qrcode[pil]"`，修改 `make_qr_codes.py` 中的 `LINKS`，再运行 `python make_qr_codes.py` 和 `python make_branded_qr.py`。这一步只更新论文图片，不影响在线应用的运行依赖。
 
 ## English overview
 
