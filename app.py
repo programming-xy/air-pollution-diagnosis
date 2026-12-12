@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 from io import BytesIO
+from threading import Lock
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -10,6 +12,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import shap
 import streamlit as st
+import streamlit.components.v1 as components
 
 from core import ENGLISH_COLUMNS, InputValidationError, load_model, predict_table, score_uploaded
 from i18n import translate
@@ -35,6 +38,7 @@ ENGLISH_RESULT_COLUMNS = {
     "实测浓度": "Observed concentration",
     "预测减实测": "Prediction − observation",
 }
+PLOT_LOCK = Lock()
 
 
 def tr(key: str, **values) -> str:
@@ -92,7 +96,7 @@ def timeseries(result: pd.DataFrame, target: str, language: str) -> go.Figure:
     return figure
 
 
-def shap_figure(model, features: pd.DataFrame, target: str, language: str):
+def shap_plot_png(model, features: pd.DataFrame, target: str) -> tuple[bytes, int]:
     sample = features if len(features) <= 2000 else features.sample(n=2000, random_state=42).sort_index()
     explainer = shap.TreeExplainer(model)
     shap_values = np.asarray(explainer.shap_values(sample))
@@ -102,16 +106,41 @@ def shap_figure(model, features: pd.DataFrame, target: str, language: str):
     if not np.allclose(baseline + shap_values.sum(axis=1), model.predict(sample), atol=1e-3):
         raise ValueError("SHAP values do not reconstruct model predictions")
     shown = sample.rename(columns=PLOT_LABELS)
-    shap.summary_plot(
-        shap_values, shown, plot_type="dot", show=False,
-        max_display=sample.shape[1], plot_size=(9, 5.4),
-        rng=np.random.default_rng(42),
+    # Matplotlib's pyplot state is shared across Streamlit sessions.
+    with PLOT_LOCK:
+        shap.summary_plot(
+            shap_values, shown, plot_type="dot", show=False,
+            max_display=sample.shape[1], plot_size=(9, 5.4),
+            rng=np.random.default_rng(42),
+        )
+        figure = plt.gcf()
+        try:
+            figure.axes[0].set_xlabel(
+                "SHAP value for " + TARGET_LABELS[target] + " prediction"
+            )
+            figure.tight_layout()
+            output = BytesIO()
+            figure.savefig(output, format="png", dpi=160, bbox_inches="tight")
+            png = output.getvalue()
+        finally:
+            plt.close(figure)
+    if not png.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("SHAP plot was not encoded as a PNG image")
+    return png, len(sample)
+
+
+def show_png_inline(png: bytes) -> None:
+    """Embed plot bytes in the page without a separate media-file request."""
+    encoded = base64.b64encode(png).decode("ascii")
+    components.html(
+        '<html><body style="margin:0;overflow:hidden">'
+        '<img alt="SHAP summary plot" '
+        'style="display:block;width:100%;max-width:1360px;height:auto" '
+        f'src="data:image/png;base64,{encoded}">'
+        '</body></html>',
+        height=900,
+        scrolling=False,
     )
-    figure = plt.gcf()
-    ax = figure.axes[0]
-    ax.set_xlabel("SHAP value for " + TARGET_LABELS[target] + " prediction")
-    figure.tight_layout()
-    return figure, len(sample)
 
 
 requested_language = "en" if st.query_params.get("lang", "zh") == "en" else "zh"
@@ -200,12 +229,16 @@ if len(result) > 1:
     st.subheader(tr("shap_title"))
     with st.spinner(tr("shap_spinner")):
         try:
-            figure, n_shap = shap_figure(model, feature_frame, target, language)
+            png, n_shap = shap_plot_png(model, feature_frame, target)
         except (ValueError, RuntimeError) as exc:
             st.error(f"{tr('shap_error')}: {exc}")
         else:
-            st.pyplot(figure, width="content")
-            plt.close(figure)
+            show_png_inline(png)
+            st.download_button(
+                tr("shap_download"), png,
+                file_name=f"shap_{target.replace('.', '_')}_{combination}.png",
+                mime="image/png",
+            )
             if n_shap < len(result):
                 st.caption(tr("shap_sample_note", n=len(result), shown=n_shap))
             st.caption(tr("shap_note"))
