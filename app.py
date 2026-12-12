@@ -144,10 +144,16 @@ def show_png_inline(png: bytes) -> None:
 
 
 requested_language = "en" if st.query_params.get("lang", "zh") == "en" else "zh"
-selection = st.radio("Language / 语言", ("中文", "English"),
-                     index=1 if requested_language == "en" else 0,
-                     horizontal=True)
-language = "en" if selection == "English" else "zh"
+language = st.radio(
+    "Language",
+    ("zh", "en"),
+    index=1 if requested_language == "en" else 0,
+    format_func=lambda option: (
+        "CHINESE" if requested_language == "en" else "中文"
+    ) if option == "zh" else "English",
+    horizontal=True,
+    label_visibility="collapsed",
+)
 if language != requested_language:
     st.query_params["lang"] = language
     st.rerun()
